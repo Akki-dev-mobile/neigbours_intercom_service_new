@@ -1,0 +1,219 @@
+openapi: 3.0.3
+info:
+  title: guard-intercom-service
+  version: 1.0.0
+servers:
+  - url: /intercom/v1
+security:
+  - bearerAuth: []
+paths:
+  /societies/{societyId}/gates:
+    get:
+      summary: List gates visible to the caller
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Gates list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Gate" }
+  /societies/{societyId}/calls:
+    post:
+      summary: Create outgoing call intent/session
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCallRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Call"
+  /societies/{societyId}/calls/{callId}/accept:
+    post:
+      summary: Accept a call
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: callId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Call"
+  /societies/{societyId}/calls/{callId}/reject:
+    post:
+      summary: Reject a call
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: callId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Call"
+  /societies/{societyId}/calls/{callId}/end:
+    post:
+      summary: End a call
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: callId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Call"
+  /societies/{societyId}/calls/history:
+    get:
+      summary: List call history
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: cursor
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: History page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CallHistoryPage"
+  /societies/{societyId}/devices/push-token:
+    post:
+      summary: Register push token for call notifications
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPushTokenRequest"
+      responses:
+        "204":
+          description: Registered
+  /societies/{societyId}/config:
+    get:
+      summary: Get intercom feature config for the society
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntercomConfigResponse"
+  /realtime:
+    get:
+      summary: WebSocket upgrade endpoint (use WSS via Kong)
+      description: "Clients connect via WSS; messages carry call events and signaling payloads."
+      responses:
+        "101":
+          description: Switching Protocols
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Gate:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    CreateCallRequest:
+      type: object
+      required: [toType, toId]
+      properties:
+        toType: { type: string, enum: [gate, guard, resident] }
+        toId: { type: string }
+        video: { type: boolean, default: false }
+    Call:
+      type: object
+      required: [id, societyId, fromUserId, toType, toId, status, createdAt]
+      properties:
+        id: { type: string }
+        societyId: { type: string }
+        fromUserId: { type: string }
+        toType: { type: string, enum: [gate, guard, resident] }
+        toId: { type: string }
+        status:
+          type: string
+          enum: [created, ringing, accepted, rejected, ended, missed]
+        createdAt: { type: string, format: date-time }
+        endedAt: { type: string, format: date-time, nullable: true }
+    CallHistoryPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Call" }
+        nextCursor: { type: string, nullable: true }
+    RegisterPushTokenRequest:
+      type: object
+      required: [platform, token]
+      properties:
+        platform: { type: string, enum: [ios, android, web] }
+        token: { type: string }
+        deviceId: { type: string, nullable: true }
+    IntercomConfigResponse:
+      type: object
+      required: [callsEnabled, videoEnabled]
+      properties:
+        callsEnabled: { type: boolean }
+        videoEnabled: { type: boolean }
+        backgroundRingingEnabled: { type: boolean, nullable: true }
+

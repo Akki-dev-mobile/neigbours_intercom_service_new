@@ -1,0 +1,39 @@
+# Kong declarative config fragment (illustrative).
+# Align plugins (jwt/oidc/rate-limit) with your existing gateway setup.
+
+services:
+  - name: neighbours-service
+    url: http://neighbours-service:8080
+    routes:
+      - name: neighbours-v1
+        paths:
+          - /neighbours/v1
+        strip_path: false
+
+  - name: guard-intercom-service
+    url: http://guard-intercom-service:8080
+    routes:
+      - name: intercom-v1
+        paths:
+          - /intercom/v1
+        strip_path: false
+
+plugins:
+  # Example: JWT validation plugin (configure to match your issuer/claims).
+  - name: jwt
+    service: neighbours-service
+    config:
+      claims_to_verify:
+        - exp
+  - name: jwt
+    service: guard-intercom-service
+    config:
+      claims_to_verify:
+        - exp
+
+  # Example: stricter rate limits for realtime/call paths.
+  - name: rate-limiting
+    service: guard-intercom-service
+    config:
+      minute: 120
+

@@ -1,0 +1,268 @@
+openapi: 3.0.3
+info:
+  title: neighbours-service
+  version: 1.0.0
+servers:
+  - url: /neighbours/v1
+security:
+  - bearerAuth: []
+paths:
+  /societies/{societyId}/feed:
+    get:
+      summary: List feed posts for a society
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: cursor
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Feed page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedPage"
+  /societies/{societyId}/posts:
+    post:
+      summary: Create a post
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePostRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+  /societies/{societyId}/posts/{postId}:
+    get:
+      summary: Get a post
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+    delete:
+      summary: Delete a post (owner/admin)
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+  /societies/{societyId}/posts/{postId}/comments:
+    get:
+      summary: List comments for a post
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: cursor
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Comments page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentsPage"
+    post:
+      summary: Create a comment
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+  /societies/{societyId}/posts/{postId}/reactions:
+    post:
+      summary: Add or update a reaction
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+        - in: path
+          name: postId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReactRequest"
+      responses:
+        "200":
+          description: Updated
+  /societies/{societyId}/moderation/report:
+    post:
+      summary: Report a post or comment
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+      responses:
+        "202":
+          description: Accepted
+  /societies/{societyId}/config:
+    get:
+      summary: Get neighbours feature config for the society
+      parameters:
+        - in: path
+          name: societyId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NeighboursConfigResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    FeedPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Post" }
+        nextCursor: { type: string, nullable: true }
+    CommentsPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Comment" }
+        nextCursor: { type: string, nullable: true }
+    Post:
+      type: object
+      required: [id, societyId, authorId, text, createdAt]
+      properties:
+        id: { type: string }
+        societyId: { type: string }
+        authorId: { type: string }
+        text: { type: string }
+        media:
+          type: array
+          items: { $ref: "#/components/schemas/MediaRef" }
+        createdAt: { type: string, format: date-time }
+    Comment:
+      type: object
+      required: [id, postId, societyId, authorId, text, createdAt]
+      properties:
+        id: { type: string }
+        postId: { type: string }
+        societyId: { type: string }
+        authorId: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+    MediaRef:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+        type: { type: string, enum: [image, video, file], nullable: true }
+    CreatePostRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        media:
+          type: array
+          items: { $ref: "#/components/schemas/MediaRef" }
+    CreateCommentRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    ReactRequest:
+      type: object
+      required: [reaction]
+      properties:
+        reaction: { type: string }
+    ReportRequest:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType: { type: string, enum: [post, comment] }
+        targetId: { type: string }
+        reason: { type: string }
+    NeighboursConfigResponse:
+      type: object
+      required: [postingEnabled, commentsEnabled, mediaEnabled]
+      properties:
+        postingEnabled: { type: boolean }
+        commentsEnabled: { type: boolean }
+        mediaEnabled: { type: boolean }
+        maxPostLength: { type: integer, nullable: true }
+

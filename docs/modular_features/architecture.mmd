@@ -1,0 +1,34 @@
+flowchart LR
+  subgraph AppHost[Host App (any Flutter app)]
+    A[App Shell] -->|openNeighbours()| NAPI
+    A -->|startIntercom()| IAPI
+    A -->|implements| HostPort
+  end
+
+  subgraph FlutterFeatures[Reusable Flutter Feature Packages]
+    HostPort[FeatureHost\nAuth/Context/Config]
+    NAPI[onegate_neighbours\nPublic API] --> NUI[UI + State]
+    NUI --> NSDK[SDK\nApi/Repo/Models]
+    IAPI[onegate_guard_intercom\nPublic API] --> IUI[UI + State]
+    IUI --> ISDK[SDK\nApi/Signaling/Models]
+    NUI --- HostPort
+    IUI --- HostPort
+  end
+
+  subgraph Gateway[Kong]
+    JWT[JWT/OIDC] --> Routes[Route to services]
+  end
+
+  subgraph Services[Backend Services]
+    NSVC[neighbours-service] --> NDB[(DB)]
+    ISVC[guard-intercom-service] --> IDB[(DB)]
+    ISVC --> WS[Realtime\nWebSocket/Signaling]
+    EVT[Event Bus] --> NOTIF[Notifications]
+    NSVC --> EVT
+    ISVC --> EVT
+  end
+
+  NSDK -->|HTTPS| Gateway
+  ISDK -->|HTTPS/WSS| Gateway
+  Gateway --> Services
+
